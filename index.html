@@ -7,126 +7,114 @@
 <title>h4rz games</title>
 <meta name="description" content="Small 3D games by h4rz that run in your browser. Free, no install.">
 <style>
-  /*
-    To add a game: copy one <a class="game"> block, point it at the game and a 16:9 screenshot,
-    and set its colours on the style attribute. The first game in the list is the one shown on arrival.
-    Nothing else needs updating: the shelf grows and scrolls sideways on its own.
-  */
-  :root{--night:#07080c;--tile:clamp(150px,15vw,230px);--pad:clamp(20px,2.4vw,40px)}
-  *{box-sizing:border-box}
-  html,body{margin:0;height:100%}
-  body{background:var(--night);color:#fff;font:17px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
-
-  .site{position:fixed;z-index:4;left:var(--pad);top:22px;margin:0;pointer-events:none;text-shadow:0 2px 14px #000b}
-  .site h1{margin:0;font-size:22px;font-weight:900;letter-spacing:-.03em;line-height:1}
-  .site p{margin:6px 0 0;font-size:14px;color:#ffffffb8}
-
-  /* The stage is one screen. Each game owns a full-screen backdrop and its copy, plus a tile on the shelf. */
-  .stage{position:relative;isolation:isolate;height:100svh;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;overflow:clip}
-  .games{display:flex;gap:16px;padding:14px var(--pad) 24px;overflow-x:auto;scrollbar-width:none;scroll-padding:0 var(--pad)}
-  .games::-webkit-scrollbar{display:none}
-  .game{flex:none;color:inherit;text-decoration:none;outline:0}
-
-  .back{position:absolute;z-index:0;inset:0;opacity:0;pointer-events:none;transition:opacity .45s}
-  .back img{width:100%;height:100%;object-fit:cover;object-position:var(--at,50% 50%);transform:scale(1.05);transition:transform 1.2s cubic-bezier(.2,.8,.2,1)}
-  .back::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#000000c7 0,#0000005c 38%,#0000 62%),linear-gradient(180deg,#0000 45%,#000000e0 96%)}
-
-  .copy{position:absolute;z-index:2;left:var(--pad);bottom:calc(var(--tile) * .5625 + 96px);max-width:min(560px,60vw);opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s .35s}
-  .copy h2{margin:0;font-size:clamp(40px,5.4vw,88px);font-weight:800;letter-spacing:-.035em;line-height:.96;text-wrap:balance}
-  .copy p{margin:16px 0 0;max-width:24em;color:#ffffffe6;text-shadow:0 1px 10px #000}
-  .play{display:inline-block;margin-top:22px;padding:14px 36px 15px;border-radius:9px;font:800 19px system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--key);color:var(--ink);box-shadow:0 5px 0 var(--under);transition:transform .12s,box-shadow .12s}
-  .play:hover{transform:translateY(-2px);box-shadow:0 7px 0 var(--under)}
-  .game:active .play{transform:translateY(4px);box-shadow:0 1px 0 var(--under)}
-
-  .tile{position:relative;z-index:3;display:block;width:var(--tile);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
-  .tile img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;object-position:var(--at,50% 50%);border-radius:10px;filter:brightness(.6);box-shadow:0 8px 22px #000a;transition:filter .25s}
-  .tile b{display:block;margin-top:9px;font-size:14px;font-weight:600;color:#ffffff9e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .25s}
-
-  /* the game on show: the first one until you point at or tab to another */
-  :is(.games:not(:hover,:focus-within) .game:first-child,.game:hover,.game:focus-visible) .back{opacity:1;pointer-events:auto}
-  :is(.games:not(:hover,:focus-within) .game:first-child,.game:hover,.game:focus-visible) .back img{transform:none}
-  :is(.games:not(:hover,:focus-within) .game:first-child,.game:hover,.game:focus-visible) .copy{opacity:1;visibility:visible;transform:none;transition-delay:0s}
-  :is(.games:not(:hover,:focus-within) .game:first-child,.game:hover,.game:focus-visible) .tile{transform:translateY(-8px)}
-  :is(.games:not(:hover,:focus-within) .game:first-child,.game:hover,.game:focus-visible) .tile img{filter:none;outline:3px solid var(--key);outline-offset:3px}
-  :is(.games:not(:hover,:focus-within) .game:first-child,.game:hover,.game:focus-visible) .tile b{color:#fff}
-  .game:focus-visible .back{z-index:1}
-  .game:focus-visible .play{outline:3px solid #fff;outline-offset:3px}
-
-  /* a game can keep its own title style */
-  .mos h2{font:italic 900 clamp(46px,6.2vw,104px)/.84 Impact,"Arial Black",sans-serif;letter-spacing:-.03em;text-transform:uppercase;color:#fff5dc}
-  .mos h2 span{display:block;color:#ffd653}
-  .cap h2{color:#f2ede3}
-  .conch h2{font-family:Georgia,serif;color:#fff3d6}
-  .conch h2 span{display:block;font:700 .25em/1.5 system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#ffda91;margin-bottom:.5em}
-
-  /* phones and portrait screens: one tall card per game */
-  @media (max-width:760px),(orientation:portrait){
-    body{overflow:auto}
-    .site{position:static;padding:18px 20px 16px}
-    .stage{display:block;height:auto;overflow:visible}
-    .games{display:block;padding:0;overflow:visible}
-    .game{display:block;position:relative;min-height:58svh;margin-bottom:5px;overflow:hidden}
-    .game .back{opacity:1}
-    .game .back img{transform:none}
-    .back::after{background:linear-gradient(180deg,#0000 30%,#000000e0 92%)}
-    .game .copy{left:20px;right:20px;bottom:26px;max-width:none;opacity:1;visibility:visible;transform:none}
-    .copy p{font-size:16px}
-    .tile{display:none}
+  * { box-sizing:border-box }
+  body { margin:auto; max-width:1080px; padding:0 clamp(16px,4vw,44px); background:#fafaf6; color:#1b2424; font:17px/1.35 Arial,sans-serif; letter-spacing:-.02em }
+  header, nav, .logo, .actions { display:flex; align-items:center }
+  header { justify-content:space-between; padding:26px 0; border-bottom:1px solid #d5d7d4; gap:18px; flex-wrap:wrap }
+  .logo { gap:9px; font:bold clamp(23px,3vw,34px)/1 Arial,sans-serif; letter-spacing:-.065em }
+  .logo svg { width:1.35em }
+  nav { gap:clamp(16px,3vw,32px); font-weight:600; font-size:16px }
+  a { color:inherit; text-decoration:none }
+  nav a[href^="https://h4rz.dev"] { color:#14634e }
+  a:hover, button:hover b { text-decoration:underline; text-underline-offset:4px }
+  h1 { font:normal clamp(30px,5.8vw,63px)/1.02 Georgia,serif; letter-spacing:-.055em; margin:.65em 0 .56em }
+  .hero { position:relative; isolation:isolate; overflow:hidden; border-radius:14px; color:white; background:#121624; padding:clamp(20px,3vw,34px); min-height:clamp(285px,39vw,422px); display:flex; flex-direction:column; justify-content:end }
+  img { display:block; width:100%; object-fit:cover }
+  .hero img, .hero::before { position:absolute; inset:0; height:100%; object-position:65% 48%; z-index:-2 }
+  .hero::before { content:""; z-index:-1; background:linear-gradient(90deg,#080e1bf2,transparent 78%),linear-gradient(0deg,#080d19a8,transparent 60%) }
+  .hero h2 { font-size:clamp(41px,5.9vw,64px); line-height:.96; max-width:7em; letter-spacing:-.055em; text-wrap:balance; margin:.2em 0 .44em }
+  .actions { gap:24px; font-size:16px }
+  #play { display:inline-block; border-radius:50px; padding:13px 22px; font-weight:bold; color:#102721; background:white }
+  .games { display:grid; grid-template-columns:repeat(3,1fr); gap:clamp(12px,2vw,22px); margin:26px 0 34px; align-items:start }
+  button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; text-align:left }
+  button img { aspect-ratio:2.8; border-radius:7px; margin-bottom:12px }
+  button[aria-pressed="true"] img { outline:3px solid #14634e; outline-offset:3px }
+  b { display:block; font-size:clamp(16px,2.3vw,24px); letter-spacing:-.03em; line-height:1.15 }
+  small { display:block; color:#4e605c; font-size:16px; margin-top:5px }
+  #notes { display:grid; grid-template-columns:33% 1fr; border-top:1px solid #c9cec9; padding:25px 0 48px }
+  #notes h2 { margin:0; letter-spacing:-.045em; font-size:clamp(23px,3vw,31px) }
+  #notes p { font:normal 27px Georgia,serif; margin:8px 0 0 }
+  @media(max-width:700px) {
+    header { padding:20px 0 16px }
+    nav { width:100%; justify-content:space-between; gap:6px; font-size:clamp(12px,3.4vw,15px) }
+    h1 { font-size:7.15vw; margin:26px 0 20px }
+    .hero { min-height:260px; padding:18px }
+    .hero h2 { font-size:clamp(33px,10vw,46px) }
+    .actions { gap:16px; font-size:14px }
+    #play { padding:13px 16px }
+    .games { margin:21px 0 26px }
+    button img { aspect-ratio:1.55 }
+    small { font-size:14px }
+    #notes { grid-template-columns:1fr; gap:8px }
   }
-  @media (prefers-reduced-motion:reduce){.back,.back img,.copy,.tile,.tile img,.play{transition:none}}
 </style>
 </head>
 <body>
-
-<header class="site">
-  <h1>h4rz games</h1>
-  <p>Pick one. It runs right here in your browser.</p>
+<header>
+  <div class="logo">
+    <svg viewBox="0 0 48 40" fill="#14634e" aria-hidden="true"><path d="M0 38L9 2H18L15 14H26L20 38H11L15 22H13L9 38ZM22 31L29 2H38L33 23H36L39 11H48L41 38H32L34 31Z"/></svg>
+    h4rz games
+  </div>
+  <nav>
+    <a href="#games">Games</a>
+    <a href="#notes">Build notes</a>
+    <a href="https://h4rz.dev/">Portfolio ↗</a>
+    <a href="https://x.com/hrz9">Follow on X ↗</a>
+  </nav>
 </header>
-
-<main class="stage"><div class="games">
-
-  <a class="game conch" href="before-the-conch/" style="--key:#ffda91;--ink:#2b180f;--under:#ac6b32;--at:53% 50%">
-    <div class="back"><img src="img/before-the-conch.jpg" alt=""></div>
-    <div class="copy">
-      <h2><span>Mahabharata</span>Before the Conch</h2>
-      <p>Ride through Indraprastha, aim at a fish by its reflection and follow Abhimanyu into battle at Kurukshetra.</p>
-      <span class="play">Play</span>
+<main>
+  <h1>I build games with AI<br>and write about what I learn.</h1>
+  <section class="hero" id="games" aria-labelledby="title">
+    <img src="img/last-mosquito.jpg" alt="">
+    <div aria-live="polite" aria-atomic="true">
+      <strong>Built with Astra 6.3</strong>
+      <h2 id="title">The Last Mosquito</h2>
     </div>
-    <div class="tile"><img src="img/before-the-conch.jpg" alt=""><b>Before the Conch</b></div>
-  </a>
-
-  <a class="game cap" href="cap-the-bottle/" style="--key:#ff7a1f;--ink:#fff;--under:#a8480a;--at:58% 50%">
-    <div class="back"><img src="img/cap-the-bottle.jpg" alt=""></div>
-    <div class="copy">
-      <h2>Cap the Bottle</h2>
-      <p>You are a robot arm. Humans pass these tasks every time and the best AI almost never does. Four keys, 90 seconds.</p>
-      <span class="play">Play</span>
+    <div class="actions">
+      <a id="play" href="last-mosquito/">▶　Play game</a>
+      <a href="#notes">Build notes ↓</a>
     </div>
-    <div class="tile"><img src="img/cap-the-bottle.jpg" alt=""><b>Cap the Bottle</b></div>
-  </a>
-
-  <a class="game mos" href="last-mosquito/" style="--key:#ffd653;--ink:#16101b;--under:#b16d21;--at:70% 40%">
-    <div class="back"><img src="img/last-mosquito.jpg" alt=""></div>
-    <div class="copy">
-      <h2>The Last <span>Mosquito</span></h2>
-      <p>It's 3:17 AM and he has a job interview at 8. Keep him awake, steal his sleep, and don't get swatted.</p>
-      <span class="play">Play</span>
+  </section>
+  <div class="games" role="group" aria-label="Choose a game">
+    <button data-game="cap-the-bottle" aria-pressed="false">
+      <img src="img/cap-the-bottle.jpg" alt="">
+      <b>Cap the Bottle</b><small>Fable 5.2</small>
+    </button>
+    <button data-game="last-mosquito" aria-pressed="true">
+      <img src="img/last-mosquito.jpg" alt="">
+      <b>The Last Mosquito</b><small>Astra 6.3</small>
+    </button>
+    <button data-game="before-the-conch" aria-pressed="false">
+      <img src="img/before-the-conch.jpg" alt="">
+      <b>Before the Conch</b><small>Astra 6.3</small>
+    </button>
+  </div>
+  <section id="notes">
+    <h2>Build notes</h2>
+    <div>
+      <small>The Last Mosquito　/　Astra 6.3</small>
+      <p>Coming soon</p>
     </div>
-    <div class="tile"><img src="img/last-mosquito.jpg" alt=""><b>The Last Mosquito</b></div>
-  </a>
-
-</div></main>
-
+  </section>
+</main>
 <script>
-  // A mouse wheel moves the shelf sideways once there are more games than fit.
-  const shelf = document.querySelector('.games');
-  shelf.addEventListener('wheel', e => {
-    if (shelf.scrollWidth <= shelf.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-    shelf.scrollLeft += e.deltaY; e.preventDefault();
-  }, { passive: false });
-  // Record which game gets opened. transport_type 'beacon' lets the hit survive the page change.
-  for (const a of document.querySelectorAll('a.game')) a.addEventListener('click', () => gtag('event', 'game_open', { game: a.getAttribute('href').replace(/\/$/, ''), transport_type: 'beacon' }));
+  const play = document.querySelector('#play');
+  const games = document.querySelectorAll('[data-game]');
+  for (const game of games) {
+    game.addEventListener('click', () => {
+      const title = game.querySelector('b').textContent;
+      const model = game.querySelector('small').textContent;
+      for (const button of games) button.setAttribute('aria-pressed', button === game);
+      document.querySelector('.hero img').src = game.querySelector('img').src;
+      document.querySelector('.hero strong').textContent = 'Built with ' + model;
+      document.querySelector('#title').textContent = title;
+      document.querySelector('#notes small').textContent = title + '　/　' + model;
+      play.href = game.dataset.game + '/';
+    });
+  }
+  play.addEventListener('click', () => gtag('event', 'game_open', {
+    game: play.getAttribute('href').slice(0, -1), transport_type: 'beacon'
+  }));
 </script>
-
 </body>
 </html>
