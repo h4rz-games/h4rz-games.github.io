@@ -112,6 +112,8 @@
     if (shelf.scrollWidth <= shelf.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
     shelf.scrollLeft += e.deltaY; e.preventDefault();
   }, { passive: false });
+  // Record which game gets opened. transport_type 'beacon' lets the hit survive the page change.
+  for (const a of document.querySelectorAll('a.game')) a.addEventListener('click', () => gtag('event', 'game_open', { game: a.getAttribute('href').replace(/\/$/, ''), transport_type: 'beacon' }));
 </script>
 
 </body>
