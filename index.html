@@ -4,160 +4,85 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>h4rz games</title>
-<meta name="description" content="Small 3D browser games by h4rz. Be a robot arm. Be a mosquito. Free, no install.">
+<meta name="description" content="Small 3D games by h4rz that run in your browser. Be a robot arm. Be a mosquito. Free, no install.">
 <style>
-  :root{
-    --desk:#127a74; --face:#c9c4b8; --hi:#fffdf6; --lo:#7d786c; --dark:#1c1a16;
-    --title1:#0b1f6b; --title2:#2c6fd1; --link:#0a3fb0; --hot:#ff6a1a;
-    --ui:Tahoma,Verdana,"Segoe UI",sans-serif;
-  }
+  /* To add a game: copy one <a class="game"> block below and give it a screenshot. Nothing else needs updating. */
+  :root{--night:#07080c;--slant:7deg;--lean:7svh}
   *{box-sizing:border-box}
-  html,body{margin:0;min-height:100%}
-  body{background:var(--desk);color:var(--dark);font:14px/1.45 var(--ui);padding:28px 16px 64px;
-    background-image:radial-gradient(#ffffff14 1px,transparent 1px);background-size:4px 4px}
-  a{color:var(--link)}
-  a:focus-visible,button:focus-visible{outline:2px dotted var(--dark);outline-offset:2px}
+  html,body{margin:0;height:100%}
+  body{background:var(--night);color:#fff;font:17px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
 
-  /* the 3D bevel everything is built from */
-  .raised{background:var(--face);box-shadow:inset -1px -1px 0 var(--dark),inset 1px 1px 0 var(--hi),inset -2px -2px 0 var(--lo),inset 2px 2px 0 #e9e5db}
-  .sunken{box-shadow:inset 1px 1px 0 var(--lo),inset -1px -1px 0 var(--hi),inset 2px 2px 0 var(--dark),inset -2px -2px 0 #e9e5db}
+  .site{position:fixed;z-index:2;left:30px;top:22px;margin:0;pointer-events:none;text-shadow:0 2px 14px #000b}
+  .site h1{margin:0;font-size:22px;font-weight:900;letter-spacing:-.03em;line-height:1}
+  .site p{margin:6px 0 0;font-size:14px;color:#ffffffb8}
 
-  .icons{position:fixed;left:14px;top:20px;display:flex;flex-direction:column;gap:18px;width:84px}
-  .icon{display:flex;flex-direction:column;align-items:center;gap:4px;color:#fff;text-decoration:none;font-size:12px;text-align:center;text-shadow:1px 1px 0 #0008}
-  .icon img{width:48px;height:48px;object-fit:cover;border:2px solid #fff;image-rendering:auto}
-  .icon:hover span,.icon:focus-visible span{background:var(--title1)}
+  .stage{height:100svh;overflow:hidden;overflow:clip} /* clip, so focusing a panel can never scroll the slanted edges into view */
+  .games{display:flex;gap:6px;height:100%;margin:0 calc(var(--lean) * -1)}
+  .game{position:relative;flex:1;min-width:0;overflow:hidden;transform:skewX(calc(var(--slant) * -1));color:inherit;text-decoration:none;transition:flex-grow .4s cubic-bezier(.2,.8,.2,1)}
+  .game img{position:absolute;top:0;left:calc(var(--lean) * -1);width:calc(100% + var(--lean) * 2);height:100%;object-fit:cover;object-position:var(--at,50% 50%);
+    transform:skewX(var(--slant)) scale(1.02);filter:brightness(.82);transition:filter .4s,transform .6s cubic-bezier(.2,.8,.2,1)}
+  .game::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 38%,#000000d6 92%)}
+  .copy{position:absolute;z-index:1;left:calc(var(--lean) + 34px);right:calc(var(--lean) + 24px);bottom:clamp(34px,8svh,84px);transform:skewX(var(--slant));transform-origin:bottom left}
+  .game:first-child .copy{left:calc(var(--lean) * 2 + 34px)}
+  .copy h2{margin:0;font-size:clamp(36px,4.6vw,76px);text-wrap:balance}
+  .copy p{margin:14px 0 0;max-width:23em;color:#ffffffe0;text-shadow:0 1px 10px #000}
+  .play{display:inline-block;margin-top:22px;padding:14px 34px 15px;border-radius:9px;font:800 19px system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--key);color:var(--ink);box-shadow:0 5px 0 var(--under);transition:transform .12s,box-shadow .12s}
 
-  .win{max-width:880px;margin:0 auto;padding:3px}
-  .bar{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 8px;color:#fff;font-weight:700;font-size:13px;background:linear-gradient(90deg,var(--title1),var(--title2))}
-  .bar span{flex:1}
-  .bar i{width:18px;height:16px;font:700 11px/14px var(--ui);font-style:normal;text-align:center;color:var(--dark)}
-  .menu{display:flex;gap:14px;padding:3px 8px;font-size:13px}
-  .menu u{text-decoration:none;border-bottom:1px solid}
-  .body{background:#fff;margin:2px;padding:28px 28px 24px}
+  /* each game keeps its own voice */
+  .cap{--key:#ff7a1f;--ink:#fff;--under:#a8480a;--at:60% 50%}
+  .cap h2{font-weight:800;letter-spacing:-.035em;line-height:.96;color:#f2ede3}
+  .mos{--key:#ffd653;--ink:#16101b;--under:#b16d21;--at:76% 42%}
+  .mos h2{font:italic 900 clamp(40px,5.4vw,90px)/.84 Impact,"Arial Black",sans-serif;letter-spacing:-.03em;text-transform:uppercase;color:#fff5dc;text-shadow:0 5px 28px #08061688}
+  .mos h2 span{display:block;color:#ffd653}
 
-  .logo{margin:0 0 6px;font:900 clamp(44px,9vw,92px)/.9 "Arial Black",Impact,sans-serif;letter-spacing:-.03em;
-    transform:skewY(-4deg) rotate(-1deg);transform-origin:left;display:inline-block;padding:6px 6px 14px;
-    background:linear-gradient(180deg,#fff6c9 0,#ffcf3d 38%,#ff6a1a 52%,#c2185b 78%,#6a1b9a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
-    filter:drop-shadow(3px 3px 0 #1c1a16) drop-shadow(5px 5px 0 #2c6fd1)}
-  .intro{max-width:34em;margin:6px 0 0;font-size:16px}
-
-  .ticker{margin:22px 0 26px;overflow:hidden;white-space:nowrap;background:#000;color:#7dff6b;font:700 13px/1 "Courier New",monospace;padding:9px 0}
-  .ticker div{display:inline-block;padding-left:100%;animation:run 34s linear infinite}
-  .ticker b{color:#ffd23d;font-weight:700}
-  @keyframes run{to{transform:translateX(-100%)}}
-
-  .game{display:grid;grid-template-columns:300px 1fr;gap:22px;padding:18px 0;border-top:2px groove var(--face)}
-  .game:last-of-type{border-bottom:2px groove var(--face)}
-  .shot{display:block;padding:4px;background:var(--face);position:relative;text-decoration:none}
-  .shot img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
-  .game h2{margin:0;font:900 30px/1 "Arial Black",Impact,sans-serif;letter-spacing:-.02em}
-  .cap h2{color:#d4560c}.mos h2{color:#3a2a8f}
-  .game p{margin:8px 0 0;font-size:15px;max-width:30em}
-  .facts{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;padding:0;list-style:none;font-size:12px}
-  .facts li{padding:3px 8px}
-  .acts{display:flex;align-items:center;gap:14px;margin-top:16px}
-  .btn{display:inline-block;padding:9px 22px 10px;font:700 15px var(--ui);color:var(--dark);text-decoration:none}
-  .btn:active{box-shadow:inset 1px 1px 0 var(--dark),inset -1px -1px 0 var(--hi),inset 2px 2px 0 var(--lo);padding:10px 21px 9px 23px}
-  .btn b{color:var(--hot)}
-  .acts a:not(.btn){font-size:13px}
-
-  .status{display:flex;margin:0 2px 2px;font-size:12px}
-  .status span{padding:3px 8px;margin-right:3px}
-  .status span:first-child{flex:1}
-
-  .task{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;gap:6px;padding:3px 4px;z-index:2}
-  .start{display:flex;align-items:center;gap:5px;padding:4px 10px;font:700 13px var(--ui);border:0;cursor:pointer;color:var(--dark)}
-  .start[aria-expanded=true]{box-shadow:inset 1px 1px 0 var(--dark),inset -1px -1px 0 var(--hi),inset 2px 2px 0 var(--lo)}
-  .start svg{width:16px;height:16px}
-  .tasks{flex:1;display:flex;gap:4px;overflow:hidden}
-  .tasks span{padding:4px 10px;font-size:12px;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .clock{padding:4px 12px;font-size:12px;font-variant-numeric:tabular-nums}
-  .startmenu{position:fixed;left:4px;bottom:34px;display:flex;z-index:3;min-width:230px}
-  .startmenu[hidden]{display:none}
-  .startmenu .side{width:26px;background:linear-gradient(0deg,var(--title1),var(--title2));color:#fff;writing-mode:vertical-rl;transform:rotate(180deg);font:900 15px "Arial Black",sans-serif;padding:8px 4px;letter-spacing:.02em}
-  .startmenu ul{list-style:none;margin:0;padding:4px;flex:1}
-  .startmenu a{display:block;padding:7px 10px;color:var(--dark);text-decoration:none;font-size:13px}
-  .startmenu a:hover,.startmenu a:focus-visible{background:var(--title1);color:#fff;outline:0}
-  .startmenu hr{border:0;border-top:1px solid var(--lo);border-bottom:1px solid var(--hi);margin:4px 2px}
-
-  @media (max-width:1100px){.icons{display:none}}
-  @media (max-width:640px){
-    body{padding:10px 8px 56px}
-    .body{padding:18px 14px}
-    .game{grid-template-columns:1fr;gap:12px}
-    .game h2{font-size:26px}
-    .status span:not(:first-child){display:none}
-    .tasks{display:none}
+  @media (hover:hover){
+    .games:hover .game:not(:hover) img{filter:brightness(.4) saturate(.6)}
+    .game:hover{flex-grow:1.45}
+    .game:hover img{filter:brightness(1);transform:skewX(var(--slant)) scale(1.06)}
+    .game:hover .play{transform:translateY(-2px);box-shadow:0 7px 0 var(--under)}
   }
-  @media (prefers-reduced-motion:reduce){.ticker div{animation:none;padding-left:12px}}
+  .game:focus-visible{outline:0;flex-grow:1.45}
+  .game:focus-visible .play{outline:3px solid #fff;outline-offset:3px}
+  .game:active .play{transform:translateY(4px);box-shadow:0 1px 0 var(--under)}
+
+  @media (max-width:760px),(orientation:portrait){
+    body{overflow:auto}
+    .site{position:static;padding:18px 20px 16px}
+    .stage{height:auto}
+    .games{flex-direction:column;margin:0;gap:5px}
+    .game{transform:none;min-height:58svh;flex:none}
+    .game img{left:0;width:100%;transform:none}
+    .copy,.game:first-child .copy{left:20px;right:20px;bottom:26px;transform:none}
+    .copy p{font-size:16px}
+  }
+  @media (prefers-reduced-motion:reduce){.game,.game img,.play{transition:none}}
 </style>
 </head>
 <body>
 
-<nav class="icons" aria-label="Desktop">
-  <a class="icon" href="cap-the-bottle/"><img src="img/cap-the-bottle.jpg" alt=""><span>Cap the Bottle</span></a>
-  <a class="icon" href="last-mosquito/"><img src="img/last-mosquito.jpg" alt=""><span>The Last Mosquito</span></a>
-</nav>
+<header class="site">
+  <h1>h4rz games</h1>
+  <p>Pick one. It runs right here in your browser.</p>
+</header>
 
-<main class="win raised">
-  <div class="bar"><span>h4rz games</span><i class="raised" aria-hidden="true">_</i><i class="raised" aria-hidden="true">□</i><i class="raised" aria-hidden="true">×</i></div>
-  <div class="menu" aria-hidden="true"><span><u>G</u>ames</span><span><u>V</u>iew</span><span><u>H</u>elp</span></div>
-  <div class="body sunken">
-    <h1 class="logo">h4rz games</h1>
-    <p class="intro">Small 3D games that run in your browser. Free, no install, works on phones.</p>
+<main class="stage"><div class="games">
+  <a class="game cap" href="cap-the-bottle/">
+    <img src="img/cap-the-bottle.jpg" alt="">
+    <div class="copy">
+      <h2>Cap the Bottle</h2>
+      <p>You are a robot arm. Humans pass these tasks every time and the best AI almost never does. Four keys, 90 seconds.</p>
+      <span class="play">Play</span>
+    </div>
+  </a>
+  <a class="game mos" href="last-mosquito/">
+    <img src="img/last-mosquito.jpg" alt="">
+    <div class="copy">
+      <h2>The Last <span>Mosquito</span></h2>
+      <p>It's 3:17 AM and he has a job interview at 8. Keep him awake, steal his sleep, and don't get swatted.</p>
+      <span class="play">Play</span>
+    </div>
+  </a>
+</div></main>
 
-    <div class="ticker" aria-hidden="true"><div>
-      HUMANS PASS <b>100%</b> &nbsp;/&nbsp; BEST AI PASSES <b>1.7%</b> &nbsp;/&nbsp; YOU HAVE <b>90 SECONDS</b> &nbsp;&nbsp;&nbsp;***&nbsp;&nbsp;&nbsp;
-      IT IS <b>3:17 AM</b> &nbsp;/&nbsp; HIS INTERVIEW IS AT <b>8 AM</b> &nbsp;/&nbsp; YOU ARE THE MOSQUITO &nbsp;&nbsp;&nbsp;***&nbsp;&nbsp;&nbsp;
-      A NEW DAILY BOTTLE ARRIVES AT <b>MIDNIGHT UTC</b>
-    </div></div>
-
-    <article class="game cap">
-      <a class="shot sunken" href="cap-the-bottle/" tabindex="-1"><img src="img/cap-the-bottle.jpg" alt="A white and orange robot arm on a workbench next to a blue bottle"></a>
-      <div>
-        <h2>Cap the Bottle</h2>
-        <p>You are a robot arm. Six everyday tasks that humans pass every time and the best AI almost never does. Four keys, 90 seconds.</p>
-        <ul class="facts"><li class="raised">6 tasks</li><li class="raised">Daily bottle</li><li class="raised">Keyboard or touch</li></ul>
-        <div class="acts"><a class="btn raised" href="cap-the-bottle/"><b>▶</b> Play</a></div>
-      </div>
-    </article>
-
-    <article class="game mos">
-      <a class="shot sunken" href="last-mosquito/" tabindex="-1"><img src="img/last-mosquito.jpg" alt="A man asleep in bed at night with a mosquito by his face"></a>
-      <div>
-        <h2>The Last Mosquito</h2>
-        <p>It's 3:17 AM and he has a job interview at 8. Keep him awake, steal his sleep, and don't get swatted.</p>
-        <ul class="facts"><li class="raised">3 min night</li><li class="raised">30 sec wreck mode</li><li class="raised">Mouse or touch</li></ul>
-        <div class="acts"><a class="btn raised" href="last-mosquito/"><b>▶</b> Play</a></div>
-      </div>
-    </article>
-  </div>
-  <div class="status"><span class="sunken">2 games</span><span class="sunken">Free</span><span class="sunken">Made by h4rz</span></div>
-</main>
-
-<div class="startmenu raised" id="menu" hidden>
-  <div class="side">h4rz games</div>
-  <ul>
-    <li><a href="cap-the-bottle/">Cap the Bottle</a></li>
-    <li><a href="last-mosquito/">The Last Mosquito</a></li>
-  </ul>
-</div>
-<footer class="task raised">
-  <button class="start raised" id="start" aria-expanded="false" aria-controls="menu">
-    <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="1" width="6.5" height="6.5" fill="#ff6a1a"/><rect x="8.5" y="1" width="6.5" height="6.5" fill="#2c6fd1"/><rect x="1" y="8.5" width="6.5" height="6.5" fill="#ffd23d"/><rect x="8.5" y="8.5" width="6.5" height="6.5" fill="#127a74"/></svg>Start
-  </button>
-  <div class="tasks"><span class="sunken">h4rz games</span></div>
-  <time class="clock sunken" id="clock"></time>
-</footer>
-
-<script>
-  const clock = document.getElementById('clock'), start = document.getElementById('start'), menu = document.getElementById('menu');
-  const tick = () => { clock.textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
-  tick(); setInterval(tick, 10000);
-  const show = open => { menu.hidden = !open; start.setAttribute('aria-expanded', open); };
-  start.onclick = e => { e.stopPropagation(); show(menu.hidden); if (!menu.hidden) menu.querySelector('a').focus(); };
-  document.addEventListener('click', e => { if (!menu.contains(e.target)) show(false); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') { show(false); start.focus(); } });
-</script>
 </body>
 </html>
